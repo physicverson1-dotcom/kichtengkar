@@ -90,8 +90,9 @@ button:focus-visible,.chip:focus-within{outline:3px solid #a78bfa;outline-offset
           <select id="ai-provider" class="fld" data-ns><option value="gemini">Google Gemini (មានកម្រិតឥតគិតថ្លៃ)</option><option value="claude">Claude (Anthropic API)</option></select></div>
         <div><label class="lbl" for="ai-key">API key</label>
           <input id="ai-key" type="password" class="fld" data-ns autocomplete="off" placeholder="បិទភ្ជាប់ API key នៅទីនេះ"></div>
-        <div><label class="lbl" for="ai-model">ម៉ូដែល (មិនចាំបាច់)</label>
-          <input id="ai-model" type="text" class="fld" data-ns></div>
+        <details class="text-sm"><summary class="lbl" style="cursor:pointer">⚙️ កម្រិតខ្ពស់ (មិនចាំបាច់)</summary>
+          <label class="lbl mt-2" for="ai-model">ម៉ូដែល (ទុកទទេ ដើម្បីប្រើលំនាំដើម)</label>
+          <input id="ai-model" type="text" class="fld" data-ns autocomplete="off" spellcheck="false"></details>
         <p class="text-xs text-gray-500" id="ai-help"></p>
       </div>
     </section>
@@ -586,7 +587,12 @@ const AI_HELP = {
   gemini: 'យក key ឥតគិតថ្លៃនៅ aistudio.google.com/apikey (ចូលដោយគណនី Gmail → Create API key → ចម្លងមកបិទភ្ជាប់)។',
   claude: 'យក key នៅ platform.claude.com (Settings → API keys)។ ការប្រើប្រាស់គិតថ្លៃតាមគណនី API របស់លោកគ្រូ។'
 };
-function aiCfg() { const p = $('ai-provider').value; return {p, k: $('ai-key').value.trim(), m: $('ai-model').value.trim() || AI_DEF[p]}; }
+function aiCfg() {
+  const p = $('ai-provider').value, m = $('ai-model').value.trim().replace(/^models\//, '');
+  /* a pasted key, an e-mail filled in by the browser or a typo must not reach the API as a model name */
+  const ok = /^[a-z][\w.\-]{2,63}$/i.test(m) && (p === 'gemini' ? /^gem/i.test(m) : /^claude/i.test(m));
+  return {p, k: $('ai-key').value.trim().replace(/\s+/g, ''), m: ok ? m : AI_DEF[p]};
+}
 function aiUi() { const p = $('ai-provider').value; $('ai-model').placeholder = AI_DEF[p]; $('ai-help').textContent = AI_HELP[p]; }
 function aiErr(msg, code) { return Object.assign(new Error(msg), {code}); }
 async function aiCheck(res) {
@@ -1170,10 +1176,10 @@ if (state.html) $('draftText').textContent = '🔄 បានបើកឯកស�
 /* ---------- registration: one-time form, answers go to the owner's Google Form (prefilled link) ---------- */
 const REG_FORM = '';   /* Google Form "pre-filled link" base: https://docs.google.com/forms/d/e/<id>/viewform */
 const REG_ENTRY = {name: '', school: '', province: '', subject: '', phone: ''};   /* entry.<number> for each field */
-const GAS_URL = '';
+const GAS_URL = 'https://physicverson1-dotcom.github.io/kichtengkar/';
 function noAi(err) {
-  status(GAS_URL ? 'AI ក្នុងតំណ Claude នេះ ប្រើបានតែម្ចាស់កម្មវិធីប៉ុណ្ណោះ។ លោកគ្រូ/អ្នកគ្រូ សូមប្រើកំណែ Google វិញ៖ ' : 'AI ក្នុងតំណ Claude នេះ ប្រើបានតែម្ចាស់កម្មវិធីប៉ុណ្ណោះ។', err);
-  if (GAS_URL) { const l = document.createElement('a'); l.href = GAS_URL; l.target = '_blank'; l.rel = 'noopener'; l.textContent = '👉 បើកកំណែ Google'; l.style.textDecoration = 'underline'; $('status').append(l); }
+  status(GAS_URL ? 'AI ក្នុងតំណ Claude នេះ ប្រើបានតែម្ចាស់កម្មវិធីប៉ុណ្ណោះ។ លោកគ្រូ/អ្នកគ្រូ សូមប្រើតំណសម្រាប់គ្រូទាំងអស់៖ ' : 'AI ក្នុងតំណ Claude នេះ ប្រើបានតែម្ចាស់កម្មវិធីប៉ុណ្ណោះ។', err);
+  if (GAS_URL) { const l = document.createElement('a'); l.href = GAS_URL; l.target = '_blank'; l.rel = 'noopener'; l.textContent = '👉 បើកតំណសម្រាប់គ្រូទាំងអស់'; l.style.textDecoration = 'underline'; $('status').append(l); }
 }   /* the public Google web-app link, for viewers whose Claude cannot run AI here */
 const REGKEY = 'lp_reg_v1', REG_IDS = ['name', 'school', 'province', 'subject', 'phone'];
 function regVals() { const o = {}; REG_IDS.forEach(k => o[k] = $('reg-' + k).value.trim()); return o; }
